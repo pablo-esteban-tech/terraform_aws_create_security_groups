@@ -32,39 +32,39 @@ Se crean los siguientes recursos:
 
 Las variables generales son las siguientes:
 
-* **vpc_config**: (requerida) un objeto que represente la VPC en que se crearán los grupos de seguridad que se definan. Se recomienda pasar el objeto devuelto por el recurso **aws_vpc**, pero solamente con el id del mismo es suficiente.
+* **validate_only**: (opcional) un valor booleano que indica si el módulo creará los valores descritos por los valores de entrada, o simplemente realizará los pre-checks necesarios para verificar si dichos valores tienen la sintaxis correcta, sin crear los recursos descritos. Si vale true, no se creará ningún recurso, aparte de los pre-checks, y los valores de salida serán maps vacíos.
+* **vpc_config**: (requerida) un objeto que represente la VPC en que se crearán los grupos de seguridad que se definan. Se recomienda pasar el objeto devuelto por el recurso `aws_vpc`, pero solamente con el id del mismo, y el tag Name, es suficiente.
 
 ### Variables para Grupos de Seguridad
 
-La variable para la definición de los grupos de seguridad es **security_groups_config**, que se trata de una lista de objetos. Cada objeto tiene las siguientes propiedades:
+La variable para la definición de los grupos de seguridad es s`security_groups_config`, que se trata de un map de objetos. Las claves serán los nombres de los grupos de seguridad, que se usarán para referenciarlos en los valores de salida, y cada objeto tiene las siguientes propiedades:
 
-* **name**: el nombre del grupo, se utilizará para referenciarlo en los valores de salida.
 * **description**: descripción para el grupo.
 * **is_default**: si esta propiedad vale true, se indica que este grupo será el grupo por defecto para la VPC que se trate. Solamente un grupo como máximo puede tener este atributo con valor true, aunque no es requierido que se indique, puede valer false ó null en todos. 
 * **egress**: una lista de objetos donde se definen las reglas de salida para el grupo. Tiene los siguientes parámetros:
   * **description**: descripción sobre la función de la regla. No es meramente decorativo, se utiliza para referenciar a las reglas individualmente en los objetos de salida del módulo, y por tanto su valor no debe repetirse entre las reglas de un mismo grupo. 
   * **ports**: un objeto donde se indican los puertos permitidos. Hay dos maneras de expresarlo, según cómo se utilicen sus propiedades:
-    * **port**: se utiliza para indicar un solo puerto. En este caso, tanto las propiedades from_port como to_port del recurso aws_security_group_egress_rule valdrán lo mismo. Si se da valor a esta propiedad, **from_port** y **to_port** no deben indicarse. 
-    * **from_port**: se utiliza para indicar el valor inicial de un rango de puertos. Se mapea directamente a la propiedad from_port del recurso aws_security_group_egress_rule. Si se da valor a esta propiedad, **port** no debe indicarse, y el valor de ésta será menor que **to_port**.
-    * **to_port**: se utiliza para indicar el valor final de un rango de puertos. Se mapea directamente a la propiedad to_port del recurso aws_security_group_egress_rule. Si se da valor a esta propiedad, **port** no debe indicarse, y el valor de ésta será mayor que **from_port**.
-  * **ip_protocol**: se utiliza para indicar el protocolo IP que quiere permitirse. Puede tomar los siguientes valores: 'tcp','udp','icmp','icmpv6', '-1' . Si vale '-1', se referencia a todos los protocolos y puertos, y por tanto la propiedad **ports** no debe indicarse.
+    * **port**: se utiliza para indicar un solo puerto. En este caso, tanto las propiedades from_port como to_port del recurso aws_security_group_egress_rule valdrán lo mismo. Si se da valor a esta propiedad, `from_port` y `to_port` no deben indicarse. 
+    * **from_port**: se utiliza para indicar el valor inicial de un rango de puertos. Se mapea directamente a la propiedad from_port del recurso aws_security_group_egress_rule. Si se da valor a esta propiedad, `port` no debe indicarse, y el valor de ésta será menor que `to_port`.
+    * **to_port**: se utiliza para indicar el valor final de un rango de puertos. Se mapea directamente a la propiedad to_port del recurso aws_security_group_egress_rule. Si se da valor a esta propiedad, `port` no debe indicarse, y el valor de ésta será mayor que `from_port`.
+  * **ip_protocol**: se utiliza para indicar el protocolo IP que quiere permitirse. Puede tomar los siguientes valores: 'tcp','udp','icmp','icmpv6', '-1' . Si vale '-1', se referencia a todos los protocolos y puertos, y por tanto la propiedad `ports` no debe indicarse.
   * **destination**: objeto donde se indica el destino al que se permite el envío de tráfico. Tiene cuatro posibles propiedades, pero no puede indicarse más de una a la vez:
     * **prefix_list_id**: ID de un prefix list.
     * **cidr_ipv4**: bloque IPv4 CIDR de posibles destinos.
     * **referenced_security_group_id**: ID de un grupo de seguridad. Si otra instancia o recurso está añadido al grupo aquí mencionado, podrá recibir tráfico.
-    * **self**: es un shortcut de **referenced_security_group_id**, que se utiliza cuando se quiere indicar que el ID del grupo de seguridad a indicar es el del propio grupo que se está creando. Esta propiedad, en caso de tener valor, no puede valer false, solamente null ó true. Esta propiedad puede resultar útil para permitir que distintos recursos, todos ellos añadidos a un miemo grupo de seguridad, puedan hablar entre sí sin necesidad de reglas demasiado complejas.
+    * **self**: es un shortcut de `referenced_security_group_id`, que se utiliza cuando se quiere indicar que el ID del grupo de seguridad a indicar es el del propio grupo que se está creando. Esta propiedad, en caso de tener valor, no puede valer false, solamente null ó true. Esta propiedad puede resultar útil para permitir que distintos recursos, todos ellos añadidos a un miemo grupo de seguridad, puedan hablar entre sí sin necesidad de reglas demasiado complejas.
 * **ingress**: una lista de objetos donde se definen las reglas de entrada para el grupo. Tiene los siguientes parámetros:
   * **description**: descripción sobre la función de la regla. No es meramente decorativo, se utiliza para referenciar a las reglas individualmente en los objetos de salida del módulo, y por tanto su valor no debe repetirse entre las reglas de un mismo grupo.
   * **ports**: un objeto donde se indican los puertos permitidos. Hay dos maneras de expresarlo, según cómo se utilicen sus propiedades:
-    * **port**: se utiliza para indicar un solo puerto. En este caso, tanto las propiedades from_port como to_port del recurso aws_security_group_ingress_rule valdrán lo mismo. Si se da valor a esta propiedad, **from_port** y **to_port** no deben indicarse. 
-    * **from_port**: se utiliza para indicar el valor inicial de un rango de puertos. Se mapea directamente a la propiedad from_port del recurso aws_security_group_ingress_rule. Si se da valor a esta propiedad, **port** no debe indicarse, y el valor de ésta será menor que **to_port**.
-    * **to_port**: se utiliza para indicar el valor final de un rango de puertos. Se mapea directamente a la propiedad to_port del recurso aws_security_group_ingress_rule. Si se da valor a esta propiedad, **port** no debe indicarse, y el valor de ésta será mayor que **from_port**.
-  * **ip_protocol**: se utiliza para indicar el protocolo IP que quiere permitirse. Puede tomar los siguientes valores: 'tcp','udp','icmp','icmpv6', '-1' . Si vale '-1', se referencia a todos los protocolos y puertos, y por tanto la propiedad **ports** no debe indicarse.
+    * **port**: se utiliza para indicar un solo puerto. En este caso, tanto las propiedades from_port como to_port del recurso aws_security_group_ingress_rule valdrán lo mismo. Si se da valor a esta propiedad, `from_port` y `to_port` no deben indicarse. 
+    * **from_port**: se utiliza para indicar el valor inicial de un rango de puertos. Se mapea directamente a la propiedad from_port del recurso aws_security_group_ingress_rule. Si se da valor a esta propiedad, `port` no debe indicarse, y el valor de ésta será menor que `to_port`.
+    * **to_port**: se utiliza para indicar el valor final de un rango de puertos. Se mapea directamente a la propiedad to_port del recurso aws_security_group_ingress_rule. Si se da valor a esta propiedad, `port` no debe indicarse, y el valor de ésta será mayor que `from_port`.
+  * **ip_protocol**: se utiliza para indicar el protocolo IP que quiere permitirse. Puede tomar los siguientes valores: 'tcp','udp','icmp','icmpv6', '-1' . Si vale '-1', se referencia a todos los protocolos y puertos, y por tanto la propiedad `ports` no debe indicarse.
   * **origin**: objeto donde se indica el origen al que se permite el envío de tráfico. Tiene cuatro posibles propiedades, pero no puede indicarse más de una a la vez:
     * **prefix_list_id**: ID de un prefix list.
     * **referenced_security_group_id**: ID de un grupo de seguridad. Si otra instancia o recurso está añadido al grupo aquí mencionado, podrá enviar tráfico a las instancias al grupo que se está definiendo.
     * **cidr_ipv4**: bloque IPv4 CIDR de posibles orígenes.
-    * **self**: es un shortcut de **referenced_security_group_id**, que se utiliza cuando se quiere indicar que el ID del grupo de seguridad a indicar es el del propio grupo que se está creando. Esta propiedad, en caso de tener valor, no puede valer false, solamente null ó true. Esta propiedad puede resultar útil para permitir que distintos recursos, todos ellos añadidos a un miemo grupo de seguridad, puedan hablar entre sí sin necesidad de reglas demasiado complejas.
+    * **self**: es un shortcut de `referenced_security_group_id`, que se utiliza cuando se quiere indicar que el ID del grupo de seguridad a indicar es el del propio grupo que se está creando. Esta propiedad, en caso de tener valor, no puede valer false, solamente null ó true. Esta propiedad puede resultar útil para permitir que distintos recursos, todos ellos añadidos a un miemo grupo de seguridad, puedan hablar entre sí sin necesidad de reglas demasiado complejas.
 
 
 ## Valores de Salida
@@ -77,12 +77,10 @@ Los valores de salida del módulo son los siguientes:
 * [egress_rules](#egress_rules)
 * [egress_rules_per_security_group](#egress_rules_per_security_group)
 * [default_security_group](#default_security_group)
-* [default_security_group_ingress_rules](#default_security_group_ingress_rules)
-* [default_security_group_egress_rules](#default_security_group_egress_rules)
 
 ### security_groups 
 
-Se trata de un map donde cada grupo está referenciado por su nombre, y se incluyen los objetos devueltos por el recurso **security_groups**.
+Se trata de un map donde cada grupo está referenciado por su nombre, y se incluyen los objetos devueltos por el recurso `aws_security_group`.
 
 ```hcl
 security_groups                  = {
@@ -109,7 +107,7 @@ security_groups                  = {
 
 ### ingress_rules 
 
-Devuelve un map con todas las reglas de entrada creadas (salvo las del grupo de seguridad por defecto, si se ha creado) representadas por los objetos que deuelve el recurso **aws_vpc_security_group_ingress_rule**. Las claves son una combinación del nombre del grupo al que pertenecen, y la descripción de la regla, como puede verse a continuación:
+Devuelve un map con todas las reglas de entrada creadas (salvo las del grupo de seguridad por defecto, si se ha creado) representadas por los objetos que deuelve el recurso `aws_vpc_security_group_ingress_rule`. Las claves son una combinación del nombre del grupo al que pertenecen, y la descripción de la regla, como puede verse a continuación:
 
 ```hcl
 ingress_rules                    = {
@@ -245,7 +243,7 @@ ingress_rules_per_security_group = {
 
 ### egress_rules
 
-Devuelve un map con todas las reglas de salida creadas, representadas por los objetos que deuelve el recurso **aws_vpc_security_group_egress_rule**. Las claves son una combinación del nombre del grupo al que pertenecen, y la descripción de la regla, como puede verse a continuación:
+Devuelve un map con todas las reglas de salida creadas, representadas por los objetos que deuelve el recurso `aws_vpc_security_group_egress_rule`. Las claves son una combinación del nombre del grupo al que pertenecen, y la descripción de la regla, como puede verse a continuación:
 
 ```hcl
 egress_rules                    = {
@@ -385,7 +383,7 @@ Se trata de un array, con una sola posición que contiene un map con el objeto d
 
 ```hcl
 default_security_group                  = [
-  default_security_group = {
+  {
     arn                    = (known after apply)
     description            = "default_security_group"
     name                   = "default_security_group"
@@ -396,64 +394,6 @@ default_security_group                  = [
   }
 ]
 ```
-
-### default_security_group_ingress_rules
-
-Devuelve un map con todas las reglas de entrada creadas para el grupo de seguridad por defecto, representadas por los objetos que deuelve el recurso **aws_vpc_security_group_ingress_rule**. A diferencia de [ingress_rules](#ingress_rules), en este caso las claves son solamente la descripción de la regla, porque al ser reglas solo para un grupo de seguridad concreto, no hay riesgo de duplicidad en ese aspecto:
-
-```hcl
-ingress_rules                    = {
-  allow_tcp_port_22_from_any_in = {
-    cidr_ipv4                    = "0.0.0.0/0"
-    description                  = "allow_tcp_port_22_from_any_in"
-    from_port                    = 22
-    ip_protocol                  = "tcp"
-    tags                         = {
-      Name = "allow_tcp_port_22_from_any_in"
-      origin_cidr_ipv4 = "0.0.0.0/0"
-      origin_prefix_list_id               = null
-      origin_referenced_security_group_id = null
-      egress                                   = "false"
-      from_port                                = "22"
-      ip_protocol                              = "tcp"
-      security_group_id                        = (known after apply)
-      security_group_name                      = "default_security_group"
-      to_port                                  = "22"
-    }
-    ...
-  }
-}
-```
-
-### default_security_group_egress_rules
-
-Devuelve un map con todas las reglas de salida creadas para el grupo de seguridad por defecto, representadas por los objetos que deuelve el recurso **aws_vpc_security_group_ingress_rule**. A diferencia de [egress_rules](#egress_rules), en este caso las claves son solamente la descripción de la regla, porque al ser reglas solo para un grupo de seguridad concreto, no hay riesgo de duplicidad en ese aspecto:
-
-```hcl
-egress_rules                    = {
-  allow_any_to_local_out = {
-    cidr_ipv4                    = "10.0.0.0/16"
-    description                  = "allow_any_to_local_out"
-    from_port                    = null
-    ip_protocol                  = "-1"
-    tags                         = {
-      Name = "allow_any_to_local_out"
-      destination_cidr_ipv4 = "10.0.0.0/16"
-      destination_prefix_list_id               = null
-      destination_referenced_security_group_id = null
-      egress                                   = "true"
-      from_port                                = null
-      ip_protocol                              = "-1"
-      security_group_id                        = (known after apply)
-      security_group_name                      = "sec_group_bastion_ssh"
-      to_port                                  = "null"
-    }
-    ...
-  }
-}
-```
-
-
 
 ## Limitaciones
 
@@ -471,13 +411,15 @@ De todas maneras, la API de AWS es bastante permisiva en este aspecto y suele pe
 
 ### Grupo de Seguridad por Defecto - Outputs
 
-Este módulo tiene entre sus outputs a **default_security_group**, que es un array con una sola posición en caso de que se cree un grupo de seguridad por defecto, o con ninguna si no se crea.
+Este módulo tiene entre sus outputs a `default_security_group`, que es un array con una sola posición en caso de que se cree un grupo de seguridad por defecto, o con ninguna si no se crea.
 
-Nos hubiera gustado que la salida fuese el objeto devuelto por **aws_default_security_group** en caso de haberse creado, o un map vacío {} en caso de no haberlo creado. Sin embargo, por el funcionamiento de Terraform, que está basado en valores estáticos, el map vacío no se acepta, porque tanto en caso de ser creado o no, se debería entregar un objeto con las mismas propiedades.
+Nos hubiera gustado que la salida fuese el objeto devuelto por `aws_default_security_group` en caso de haberse creado, o un map vacío {} en caso de no haberlo creado. Sin embargo, por el funcionamiento de Terraform, que está basado en valores estáticos, el map vacío no se acepta, porque tanto en caso de ser creado o no, se debería entregar un objeto con las mismas propiedades.
 
-Se intentó mitigar esto creando el recurso **aws_default_security_group** con for_each en lugar de con count y referenciándolo con un nombre estático, pero al final llegábamos al mismo resultado.
+Se intentó mitigar esto creando el recurso `aws_default_security_group` con for_each en lugar de con count y referenciándolo con un nombre estático, pero al final llegábamos al mismo resultado.
 
 Por tanto, finalmente se ha decidido que el valor devuelto es un list, que incluirá al recurso creado en caso de haberlo hecho, o estará vaciío en el caso contrario.
+
+De todas maneras puede resultar incluso beneficiosa esta manera de funcionar, ya que, para comprobar si se ha creado o no el grupo de seguridad por defecto, basta con consultar la longitud de este array. Si es mayor que 0, se ha creado.
 
 ### Más de un Grupo de Seguridad por Defecto
 
@@ -491,113 +433,112 @@ En el siguiente ejemplo se muestra el uso de gran parte de las funcionalidades q
 
 ```hcl
 module "security_groups" {
-    source = ...
+  source = ...
 
-    vpc_config = aws_vpc.vpc
+  vpc_config = aws_vpc.vpc
 
-    # se crean dos grupos
-    security_groups_config = [
+  # se crean dos grupos
+  security_groups_config = {
+    sec_group_server_web = {
+      description = "sec_group_server_web"
+
+      ingress = [
         {
-            name = "sec_group_server_web"
-            description = "sec_group_server_web"
-
-            ingress = [
-                {
-                    description = "allow_tcp_port_80_from_any_in"
-                    ip_protocol = "tcp"
-                    ports = {
-                        # solo se indica la propiedad port, ni from_port, ni to_port, porque no se trata de un rango
-                        port = 80
-                    }
-                    origin = {
-                        cidr_ipv4 = "0.0.0.0/0"
-                    }
-                },
-                {
-                    description = "allow_tcp_port_443_from_any_in"
-                    ip_protocol = "tcp"
-                    ports = {
-                        port = 443
-                    }
-                    origin = {
-                        cidr_ipv4 = "0.0.0.0/0"
-                    }
-                }
-            ]
-
-            egress = [
-                {
-                    description = "allow_any_out"
-                    # al valer ip_protocol -1, no se da valor aob objeto ports, porque ya se asumen todos los protocolos, y todos los puertos
-                    ip_protocol = "-1"
-                    destination = {
-                        cidr_ipv4 = "0.0.0.0/0"
-                    }
-                }
-            ]
+          description = "allow_tcp_port_80_from_any_in"
+          ip_protocol = "tcp"
+          ports = {
+            # solo se indica la propiedad port, ni from_port, ni to_port, porque no se trata de un rango
+            port = 80
+          }
+          origin = {
+            cidr_ipv4 = "0.0.0.0/0"
+          }
         },
         {
-            name = "sec_group_bastion_ssh"
-            description = "sec_group_bastion_ssh"
-
-            ingress = [
-                {
-                    description = "allow_tcp_port_22_to_24_from_any_in"
-                    ip_protocol = "tcp"
-                    ports = {
-                        # al indicar un rango, usamos from_port y to_port
-                        from_port = 22
-                        to_port = 24
-                    }
-                    origin = {
-                        cidr_ipv4 = "0.0.0.0/0"
-                    }
-                }
-            ]
-
-            egress = [
-                {
-                    description = "allow_any_to_local_out"
-                    ip_protocol = "-1"
-                    destination = {
-                        cidr_ipv4 = "10.0.0.0/16"
-                    }
-                },
-                {
-                    description = "allow_port_22_to_self_out"
-                    ip_protocol = "tcp"
-                    ports = {
-                        port = 22
-                    }
-                    destination = {
-                        # como se indica la propiedad self, el resultado es que referenced_security_group_id tendrá el ID de este mismo grupo de seguridad
-                        self = true
-                    }
-                }
-            ]
-        },
-        {
-            name = "sec_group_default"
-            is_default = true
-
-            ingress = [
-                {}
-            ]
-
-            egress = [
-                {
-                    description = "allow_any_to_local_out"
-                    ip_protocol = "-1"
-                    destination = {
-                        cidr_ipv4 = "10.0.0.0/16"
-                    }
-                }
-            ]
+          description = "allow_tcp_port_443_from_any_in"
+          ip_protocol = "tcp"
+          ports = {
+            port = 443
+          }
+          origin = {
+            cidr_ipv4 = "0.0.0.0/0"
+          }
         }
-    ]
+      ]
+
+      egress = [
+        {
+          description = "allow_any_out"
+          # al valer ip_protocol -1, no se da valor aob objeto ports, porque ya se asumen todos los protocolos, y todos los puertos
+          ip_protocol = "-1"
+          destination = {
+            cidr_ipv4 = "0.0.0.0/0"
+          }
+        }
+      ]
+    }
+    sec_group_bastion_ssh = {
+      description = "sec_group_bastion_ssh"
+
+      ingress = [
+          {
+            description = "allow_tcp_port_22_to_24_from_any_in"
+            ip_protocol = "tcp"
+            ports = {
+              # al indicar un rango, usamos from_port y to_port
+              from_port = 22
+              to_port = 24
+            }
+            origin = {
+              cidr_ipv4 = "0.0.0.0/0"
+            }
+          }
+      ]
+
+      egress = [
+        {
+          description = "allow_any_to_local_out"
+          ip_protocol = "-1"
+          destination = {
+            cidr_ipv4 = "10.0.0.0/16"
+          }
+        },
+        {
+          description = "allow_port_22_to_self_out"
+          ip_protocol = "tcp"
+          ports = {
+            port = 22
+          }
+          destination = {
+            # como se indica la propiedad self, el resultado es que referenced_security_group_id tendrá el ID de este mismo grupo de seguridad
+            self = true
+          }
+        }
+      ]
+    }
+    sec_group_default = {
+      name = "sec_group_default"
+      is_default = true
+
+      ingress = [
+        {}
+      ]
+
+      egress = [
+        {
+          description = "allow_any_to_local_out"
+          ip_protocol = "-1"
+          destination = {
+            cidr_ipv4 = "10.0.0.0/16"
+          }
+        }
+      ]
+    }
+  }
 }
 ```
 
 ## Backlog
 
 * Dar soporte a IPv6 en las reglas de entrada y de salida
+* Ver si es posible que los valores locales `local.__security_group_rules_ingress_map` y `local.__security_group_rules_egress_map` sean computados al completo durante el plan, y no depender de obtener IDs de objetos que son creados durante el apply. De esa manera el output del modulo durante el plan es mas verboso, y el módulo en sí es más funcional y más fácil de entender en su conjunto. El problema principal está con las propiedades `security_group_id` y `referenced_security_group_id` que tienen ambos grupos. Se calculan en los valores locales para que en los recursos haya el menor código posible.

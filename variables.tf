@@ -14,6 +14,9 @@ variable "vpc_config" {
   # esto representa (a muy grandes rasgos) un objeto devuelto por el recurso aws_vpc. Solo indicamos las propiedades del objeto que nos interesan, pero se puede pasar más propiedades
   type = object({
     id = string
+    tags = object({
+      Name = string
+    })
   })
 
   description = "Configuración de la VPC en donde serán creados los grupos de seguridad. Se recomienda pasar un objeto devuelto por el recurso aws_vpc." 
@@ -24,8 +27,7 @@ variable "vpc_config" {
 ##################################################
 
 variable "security_groups_config" {
-  type = list(object({
-    name = string
+  type = map(object({
     description = string
 
     # se indica si este grupo es el grupo por defecto para la VPC, solo puede haber un grupo por defecto en una declaracion de este modulo
@@ -80,11 +82,12 @@ variable "security_groups_config" {
 
       description = string
     }))
+
+    tags = optional(map(string), {})
   }))
 
-  default = [
-    {
-      name = "sec_group_default"
+  default = {
+    sec_group_default = {
       description = "Grupo de seguridad por defecto."
     
       egress = [{
@@ -111,9 +114,9 @@ variable "security_groups_config" {
         description = "allow_port_22_in"           
       }]
     }
-  ]
+  }
 
-  description = "Configuración para los grupos de seguridad que se quieran crear, así como sus reglas de entrada y salida. Tener en cuenta que se debe pasar un list de objetos."
+  description = "Configuración para los grupos de seguridad que se quieran crear, así como sus reglas de entrada y salida. Tener en cuenta que se debe pasar un map de objetos."
 }
 
 
