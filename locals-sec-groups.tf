@@ -5,46 +5,179 @@ locals {
 
   # añadimos algunas caracteristicas y etiquetas adicionales a los grupos, y los preparamos para ser consumidos por los recursos que los crean
   security_groups_config = {
-    for 
-      key, value
-    in 
-      # si solo se quiere validar la entrada al modulo, con esta condicion es suficiente para que no se cree ningun recurso
-      (
-        var.validate_only == false ?
-          var.security_groups_config
-        :
-          {}
-      )         
-    : 
-      key => merge(
-        value,
-        {
-          vpc_id = var.vpc_config.id
-          name = key 
+    # si solo se quiere validar la entrada al modulo, con esta condicion es suficiente para que no se cree ningun recurso
+    for key, value in (
+      ! var.validate_only ?
+        var.security_groups_config
+      :
+        {}
+    ) : 
+    key => merge(
+      value,
+      {
+        vpc_id = var.vpc_config.id
+        name = key 
 
-          tags = merge(
-            value.tags,
-            {
-              Name = key 
-              is_default = value.is_default
-              vpc_id = var.vpc_config.id
-              vpc_name = var.vpc_config.tags.Name
-            }
-          )
-        }
-      )
+        tags = merge(
+          value.tags,
+          {
+            ##################################################
+            # GENERAL
+            ##################################################
+
+            Name = key 
+            is_default = value.is_default
+            vpc_id = var.vpc_config.id
+            vpc_name = var.vpc_config.tags.Name
+
+            ##################################################
+            # INGRESS
+            ##################################################
+
+            ingress_rules_descriptions = join(
+              ",",
+              [
+                for i in value.ingress :
+                i.description 
+              ]
+            )
+
+            ingress_rules_protocols = join(
+              ",",
+              [
+                for i in value.ingress :
+                i.ip_protocol 
+              ]
+            )
+
+            ingress_rules_origins = join(
+              ",",
+              compact([
+                for i in value.ingress :
+                (
+                  i.origin.cidr_ipv4 != null ?
+                    i.origin.cidr_ipv4
+                  :
+                    i.origin.prefix_list_id != null ?
+                      i.origin.prefix_list_id 
+                    :
+                      i.origin.referenced_security_group_id != null ?
+                        i.origin.referenced_security_group_id 
+                      :
+                        i.origin.self != null ?
+                          i.origin.self 
+                        :
+                          null
+                )
+              ])
+            )
+
+            ingress_rules_ports = join(
+              ",",
+              compact([
+                for i in value.ingress :
+                join(
+                  ":",
+                  [
+                    i.description,
+                    join(
+                      " ",
+                      compact([
+                        i.ports.from_port,
+                        i.ports.to_port,
+                        i.ports.port,
+                      ])
+                    )
+                  ]
+                )
+              ])
+            )
+
+            ##################################################
+            # EGRESS
+            ##################################################
+
+            egress_rules_descriptions = join(
+              ",",
+              [
+                for i in value.egress :
+                i.description 
+              ]
+            )
+
+            egress_rules_protocols = join(
+              ",",
+              [
+                for i in value.egress :
+                i.ip_protocol 
+              ]
+            )
+
+            egress_rules_destinations = join(
+              ",",
+              compact([
+                for i in value.egress :
+                (
+                  i.destination.cidr_ipv4 != null ?
+                    i.destination.cidr_ipv4
+                  :
+                    i.destination.prefix_list_id != null ?
+                      i.destination.prefix_list_id 
+                    :
+                      i.destination.referenced_security_group_id != null ?
+                        i.destination.referenced_security_group_id 
+                      :
+                        i.destination.self != null ?
+                          i.destination.self 
+                        :
+                          null
+                )
+              ])
+            )
+
+            egress_rules_ports = join(
+              ",",
+              compact([
+                for i in value.egress :
+                join(
+                  ":",
+                  [
+                    i.description,
+                    join(
+                      " ",
+                      compact([
+                        i.ports.from_port,
+                        i.ports.to_port,
+                        i.ports.port,
+                      ])
+                    )
+                  ]
+                )
+              ])
+            )
+          }
+        )
+      }
+    )
   }
 
   # aqui se incluyen solo los grupos que no son el de por defecto
   security_groups_config_non_default = {
-    for 
-      key, value  
-    in 
-      local.security_groups_config 
-    : 
-      key => value
-      # se incluye a los gruposque no sean el de por defecto
-      if value.is_default != true
+    for key, value  in local.security_groups_config : 
+    key => merge(
+      value,
+      {
+        tags = merge(
+          value.tags,
+          {
+            created_on = time_static.security_group_creation[key].rfc3339
+            modified_on = time_static.security_group_modification[key].rfc3339
+          }
+        )
+      }
+    )
+    # se incluye a los grupos que no sean el de por defecto
+    if value.is_default != true
   }
 
   ##################################################
@@ -187,8 +320,6 @@ locals {
       }
     )
   }
-  
-
 
   # generamos un map donde cada clave es el nombre que se aplicará a cada regla de entrada y seguirá la siguiente sintaxis:
   # <nombre_security_group>_<descripcion_ingress_rule>
@@ -339,13 +470,13 @@ locals {
       {
         ingress_rules = {
           for key_rule, value_rule in aws_vpc_security_group_ingress_rule.ingress :
-          value.tags.Name => value_rule
+          value_rule.description => value_rule
           if value_rule.tags.security_group_name == aws_security_group.security_groups[key].tags.Name
         }
 
         egress_rules = {
           for key_rule, value_rule in aws_vpc_security_group_egress_rule.egress :
-          value.tags.Name => value_rule
+          value_rule.description => value_rule
           if value_rule.tags.security_group_name == aws_security_group.security_groups[key].tags.Name
         }
       }

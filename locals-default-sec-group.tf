@@ -5,14 +5,21 @@ locals {
 
   # creamos un list con el unico grupo de seguridad que deberia poder tener el atributo is_default = true
   default_security_group_config = [
-    for 
-      key, value  
-    in 
-      local.security_groups_config 
-    : 
-      value
-      # se incluye solo al grupo que sea el de por defecto
-      if value.is_default == true
+    for key, value  in local.security_groups_config : 
+    merge(
+      value,
+      {
+        tags = merge(
+          value.tags,
+          {
+            created_on = time_static.security_group_creation[key].rfc3339
+            modified_on = time_static.security_group_modification[key].rfc3339
+          }
+        )
+      }
+    )
+    # se incluye solo al grupo que sea el de por defecto
+    if value.is_default == true
   ]
 
   ##################################################

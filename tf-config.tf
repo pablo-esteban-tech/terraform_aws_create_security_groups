@@ -10,7 +10,13 @@ terraform {
       source = "hashicorp/null"
       version = "~> 3.2"
     }
-  }
 
+    # usado para la gestion de las fechas en que los recursos son creados o modificados
+    time = {
+      source = "hashicorp/time"
+      version = "~> 0.14"
+    }
+  }
+  
   required_version = "~> 1.0"
 }
